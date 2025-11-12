@@ -28,7 +28,7 @@ int main( int argc, char *argv[] )
 	const char *outfile = "mandel.jpg";
 	double xcenter = 0;
 	double ycenter = 0;
-	double xscale = 4;
+	double xscale = 4; 
 	double yscale = 0; // calc later
 	int    image_width = 1000;
 	int    image_height = 1000;
