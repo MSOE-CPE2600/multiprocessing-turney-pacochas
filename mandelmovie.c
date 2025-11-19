@@ -3,7 +3,7 @@
 * Author: Sebastian Pacocha
 * Date: 11/12/2025
 * Description: Creates 50 images by progressively changing one or more image parameters.
-*  The program can run with n processors. The file will be saved as a .jpg file.
+*  The program can run with up to 20 threads. The file will be saved as a .mp4 file.
 * Compilation: gcc -o mandelmovie mandelmovie.c jpegrw.c -ljpeg
 * Run: ./mandelmovie
 * Run movie: ffmpeg -framerate 30 -i mandel%d.jpg -pix_fmt yuv420p mandel.mp4
@@ -15,8 +15,8 @@
 #include <sys/wait.h>
 #include <sys/time.h>
 #include "jpegrw.h"
-
-static int iterations_to_color(int iters, int max);
+#define MAX_THREADS 20
+static int iteration_to_color(int iters, int max);
 static int iterations_at_point(double x, double y, int max);
 static void compute_image(imgRawImage *img,
                           double xmin, double xmax,
