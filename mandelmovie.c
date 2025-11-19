@@ -6,7 +6,7 @@
 *  The program can run with n processors. The file will be saved as a .jpg file.
 * Compilation: gcc -o mandelmovie mandelmovie.c jpegrw.c -ljpeg
 * Run: ./mandelmovie
-* Run movie: ffmpeg -i mandel%d.jpg mandel.mpg
+* Run movie: ffmpeg -framerate 30 -i mandel%d.jpg -pix_fmt yuv420p mandel.mp4
 */
 
 #include <stdio.h>
@@ -16,68 +16,15 @@
 #include <sys/time.h>
 #include "jpegrw.h"
 
-// --- Mandelbrot logic copied from previous program ---
-static int iteration_to_color(int iters, int max) {
-    return 0xFFFFFF * iters / (double)max;
-}
-
-static int iterations_at_point(double x, double y, int max) {
-    double x0 = x, y0 = y;
-    int iter = 0;
-
-    while ((x*x + y*y <= 4) && iter < max) {
-        double xt = x*x - y*y + x0;
-        double yt = 2*x*y + y0;
-        x = xt;
-        y = yt;
-        iter++;
-    }
-    return iter;
-}
-
+static int iterations_to_color(int iters, int max);
+static int iterations_at_point(double x, double y, int max);
 static void compute_image(imgRawImage *img,
                           double xmin, double xmax,
                           double ymin, double ymax,
-                          int max)
-{
-    int width = img->width;
-    int height = img->height;
+                          int max);
 
-    for (int j = 0; j < height; j++) {
-        for (int i = 0; i < width; i++) {
-            double x = xmin + i * (xmax - xmin) / width;
-            double y = ymin + j * (ymax - ymin) / height;
-            int iters = iterations_at_point(x, y, max);
-            setPixelCOLOR(img, i, j, iteration_to_color(iters, max));
-        }
-    }
-}
-
-
-// Generate a single frame
 void generate_frame(int frame, double xcenter, double ycenter,
-                    double scale, int width, int height, int max)
-{
-    char filename[64];
-    sprintf(filename, "mandel%d.jpg", frame);
-
-    imgRawImage *img = initRawImage(width, height);
-    setImageCOLOR(img, 0);
-
-    double xmin = xcenter - scale / 2;
-    double xmax = xcenter + scale / 2;
-    double yscale = scale * ((double)height / (double)width);
-    double ymin = ycenter - yscale / 2;
-    double ymax = ycenter + yscale / 2;
-
-    compute_image(img, xmin, xmax, ymin, ymax, max);
-
-    storeJpegImageFile(img, filename);
-    freeRawImage(img);
-}
-
-
-
+                    double scale, int width, int height, int max);
 int main(int argc, char *argv[])
 {
     int num_children = 1;
@@ -89,13 +36,20 @@ int main(int argc, char *argv[])
     char c;
     while ((c = getopt(argc, argv, "p:x:y:s:W:H:m:")) != -1) {
         switch (c) {
-            case 'p': num_children = atoi(optarg); break;
-            case 'x': xcenter = atof(optarg); break;
-            case 'y': ycenter = atof(optarg); break;
-            case 's': scale_start = atof(optarg); break;
-            case 'W': width = atoi(optarg); break;
-            case 'H': height = atoi(optarg); break;
-            case 'm': max = atoi(optarg); break;
+            case 'p': num_children = atoi(optarg); 
+                break;
+            case 'x': xcenter = atof(optarg); 
+                break;
+            case 'y': ycenter = atof(optarg); 
+                break;
+            case 's': scale_start = atof(optarg); 
+                break;
+            case 'W': width = atoi(optarg); 
+                break;
+            case 'H': height = atoi(optarg); 
+                break;
+            case 'm': max = atoi(optarg); 
+                break;
         }
     }
 
@@ -145,4 +99,59 @@ int main(int argc, char *argv[])
            num_children, elapsed);
 
     return 0;
+}
+
+void generate_frame(int frame, double xcenter, double ycenter,
+                    double scale, int width, int height, int max)
+{
+    char filename[64];
+    sprintf(filename, "mandel%d.jpg", frame);
+
+    imgRawImage *img = initRawImage(width, height);
+    setImageCOLOR(img, 0);
+
+    double xmin = xcenter - scale / 2;
+    double xmax = xcenter + scale / 2;
+    double yscale = scale * ((double)height / (double)width);
+    double ymin = ycenter - yscale / 2;
+    double ymax = ycenter + yscale / 2;
+
+    compute_image(img, xmin, xmax, ymin, ymax, max);
+
+    storeJpegImageFile(img, filename);
+    freeRawImage(img);
+}
+static void compute_image(imgRawImage *img,
+                          double xmin, double xmax,
+                          double ymin, double ymax,
+                          int max)
+{
+    int width = img->width;
+    int height = img->height;
+
+    for (int j = 0; j < height; j++) {
+        for (int i = 0; i < width; i++) {
+            double x = xmin + i * (xmax - xmin) / width;
+            double y = ymin + j * (ymax - ymin) / height;
+            int iters = iterations_at_point(x, y, max);
+            setPixelCOLOR(img, i, j, iteration_to_color(iters, max));
+        }
+    }
+}
+static int iterations_at_point(double x, double y, int max) {
+    double x0 = x, y0 = y;
+    int iter = 0;
+
+    while ((x*x + y*y <= 4) && iter < max) {
+        double xt = x*x - y*y + x0;
+        double yt = 2*x*y + y0;
+        x = xt;
+        y = yt;
+        iter++;
+    }
+    return iter;
+}
+// --- Mandelbrot logic copied from previous program ---
+static int iteration_to_color(int iters, int max) {
+    return 0xFFFFFF * iters / (double)max;
 }
